@@ -1,92 +1,47 @@
-# Blog Platform Backend (RBAC + Security + Swagger)
+# Blog Backend API
 
-A complete, production-structured RESTful Blog Backend built with **Node.js**, **Express 5**, **MongoDB**, **Mongoose**, **Zod**, **JWT Authentication**, **Role-Based Access Control (`user`, `writer`, `admin`)**, and **Swagger (OpenAPI 3.0)** documentation.
+A modular, production-ready RESTful backend for a multi-user blogging platform built with **Node.js**, **Express 5**, **MongoDB**, and **Mongoose**.
 
-## Features
+---
 
-- **Authentication & Session Security**
-  - User registration (`user` role enforced by default) and login with `bcryptjs` password hashing.
-  - Short-lived JWT Access Tokens + rotating Refresh Tokens (stored as SHA-256 hashes in MongoDB and HTTP-only cookies).
-  - Refresh token reuse detection (automatically revokes all sessions on suspected token theft).
-  - Account lockout after 5 consecutive failed login attempts (15 minutes).
-  - `logout`, `logout-all` (token version bump), and `change-password` (invalidates old tokens).
-- **Role-Based Access Control (RBAC)**
-  - **`user` (Reader):** Read published blogs, search/filter, like, bookmark, comment/reply, edit/delete own comments, manage own profile, and request upgrade to `writer`.
-  - **`writer`:** All `user` capabilities plus creating blogs, saving drafts, publishing/archiving, and updating/deleting their **own** blogs.
-  - **`admin`:** Full platform governance — manage categories, approve/reject writer requests, change user roles, activate/deactivate accounts, view all blogs (draft/published/archived), feature blogs, moderate comments/blogs, and view platform stats.
-- **Security Hardening**
-  - `helmet` security headers (with CSP tuned separately for Swagger UI).
-  - Strict `cors` origin allowlist.
-  - Express 5–safe NoSQL injection & prototype pollution sanitization (`$` / `.` key stripping) + `<script>` stripping.
-  - `zod` `.strict()` validation on request `body`, `params`, and `query` (prevents mass assignment).
-  - `express-rate-limit` for global API traffic and stricter limits on auth endpoints.
-  - Ownership checks (IDOR protection) across blogs, comments, and profiles.
-- **Swagger / OpenAPI 3.0 Documentation**
-  - Interactive Swagger UI at `http://localhost:5000/api-docs`
-  - Raw OpenAPI JSON spec at `http://localhost:5000/api-docs.json`
+## Core Features
 
-## Project Structure
+### Blog Publishing & Content Management
+- **Full CRUD & Publishing Workflow:** Create, edit, archive, and publish posts across `draft`, `published`, and `archived` states. Drafts remain private to the author and admins until published.
+- **SEO-Friendly Slugs & Metadata:** Automatic unique slug generation, reading-time estimation, cover image support, summaries, categories, and normalized tags.
+- **Search, Filtering & Pagination:** Query published posts by keyword (`q`), category (ID or slug), tag, author, featured status, and sort order (`-publishedAt`, `-views`, `-likesCount`) with paginated metadata.
+- **View Tracking & Featured Posts:** Increments view counts on published reads and lets admins spotlight featured articles.
 
-```text
-Blog-CRUD-Backend/
-├── config/
-│   ├── db.js                 # MongoDB connection & graceful disconnect
-│   ├── env.js                # Environment validation & typed config
-│   └── swagger.js            # OpenAPI 3.0.3 specification
-├── controllers/
-│   ├── adminController.js
-│   ├── authController.js
-│   ├── blogController.js
-│   ├── categoryController.js
-│   ├── commentController.js
-│   └── userController.js
-├── middlewares/
-│   ├── authMiddleware.js     # JWT verification, tokenVersion & passwordChangedAt checks
-│   ├── errorMiddleware.js    # Centralized error & 404 handlers
-│   ├── rateLimitMiddleware.js
-│   ├── roleMiddleware.js     # RBAC authorize(...roles)
-│   ├── sanitizeMiddleware.js # NoSQL injection & XSS payload sanitization
-│   └── validateMiddleware.js # Zod request validation
-├── models/
-│   ├── blog.js
-│   ├── category.js
-│   ├── comment.js
-│   └── user.js
-├── routes/
-│   ├── adminRoutes.js
-│   ├── authRoutes.js
-│   ├── blogRoutes.js
-│   ├── categoryRoutes.js
-│   ├── commentRoutes.js
-│   ├── index.js
-│   └── userRoutes.js
-├── scripts/
-│   └── seed.js               # Creates demo admin, writer, reader, categories & sample blog
-├── tests/
-│   └── api.test.js           # Integration tests (Node test runner + Supertest)
-├── utils/
-│   ├── ApiError.js
-│   ├── ApiResponse.js
-│   ├── asyncHandler.js
-│   ├── jwt.js
-│   ├── pagination.js
-│   └── slugify.js
-├── validators/
-│   ├── adminValidator.js
-│   ├── authValidator.js
-│   ├── blogValidator.js
-│   ├── categoryValidator.js
-│   ├── commentValidator.js
-│   ├── commonValidator.js
-│   └── userValidator.js
-├── .env.example
-├── .gitignore
-├── app.js                    # Express app setup & middleware pipeline
-├── package.json
-└── server.js                 # Server startup & graceful shutdown
-```
+### Reader Engagement
+- **Likes & Bookmarks:** Authenticated users can like/unlike posts and maintain a personal reading list of bookmarked articles.
+- **Nested Comments:** Comment on published posts, reply to existing comments (`parentComment`), edit your own comments, and delete comments with proper ownership/moderation rules.
 
-## Setup & Running Locally
+### Multi-Role User System (`user`, `writer`, `admin`)
+- **Reader (`user`):** Browse published blogs, comment, like, bookmark, manage profile, and submit a writer upgrade request.
+- **Writer (`writer`):** Draft, publish, update, archive, and delete their own blogs, plus view personal draft/published inventories.
+- **Admin (`admin`):** Manage categories, review and approve/reject writer requests, update user roles or account status, moderate any post or comment, feature blogs, and view platform analytics.
+
+---
+
+## Technical & Security Highlights
+
+- **Authentication & Sessions:** JWT access tokens paired with rotating refresh tokens (SHA-256 hashed in MongoDB + HTTP-only cookies), refresh-token reuse detection, 5-attempt login lockout, and session revocation on logout or password change.
+- **Security Hardening:** Helmet HTTP headers, CORS origin allowlist, global & auth rate limiting, Express 5–compatible NoSQL/XSS input sanitization, IDOR ownership checks, and strict Zod request validation.
+- **API Documentation:** Interactive OpenAPI 3.0 documentation via Swagger UI (`/api-docs`) and raw JSON spec (`/api-docs.json`).
+- **Automated Testing:** Integration test suite powered by Node's built-in test runner and Supertest.
+
+---
+
+## Tech Stack
+
+- **Runtime & Framework:** Node.js, Express 5
+- **Database & ODM:** MongoDB, Mongoose 9
+- **Validation & Security:** Zod, `bcryptjs`, `jsonwebtoken`, `helmet`, `cors`, `express-rate-limit`
+- **Documentation & Testing:** `swagger-ui-express`, OpenAPI 3.0.3, `node:test`, `supertest`
+
+---
+
+## Getting Started
 
 ### 1. Install Dependencies
 
@@ -96,50 +51,81 @@ npm install
 
 ### 2. Configure Environment
 
-Copy `.env.example` to `.env` and fill in your `MONGO_URI` and strong random secrets for `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET`.
+Copy `.env.example` to `.env` and set your MongoDB connection string and JWT secrets:
 
-### 3. Seed Demo Accounts & Sample Data (Optional)
+```bash
+cp .env.example .env
+```
+
+Required variables: `MONGO_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` (see [`.env.example`](.env.example) for all options).
+
+### 3. Seed Demo Data (Optional)
+
+Populate sample categories, a published post, and demo accounts for all three roles:
 
 ```bash
 npm run seed
 ```
 
-Default seeded accounts (configurable via `.env`):
+Default seeded credentials (configurable via `.env`):
 - **Admin:** `admin@bloghub.local` / `Admin@123456`
 - **Writer:** `writer@bloghub.local` / `Writer@123456`
-- **Reader (`user`):** `reader@bloghub.local` / `Reader@123456`
+- **User:** `reader@bloghub.local` / `Reader@123456`
 
-### 4. Start the Server
+### 4. Run the Server
 
 ```bash
 npm start
-# or for development auto-reload:
+# or for development with auto-reload:
 npm run dev
 ```
 
-- Base URL: `http://localhost:5000`
-- API v1 Base: `http://localhost:5000/api/v1`
-- Swagger UI: `http://localhost:5000/api-docs`
-- Health Check: `http://localhost:5000/api/v1/health`
+- **Base URL:** `http://localhost:5000`
+- **API Base:** `http://localhost:5000/api/v1`
+- **API Docs (Swagger UI):** `http://localhost:5000/api-docs`
+- **Health Check:** `http://localhost:5000/api/v1/health`
 
-### 5. Run Automated Tests
+### 5. Run Tests
 
 ```bash
 npm test
 ```
 
-## API Route Summary (`/api/v1`)
+---
 
-| Group | Base Path | Highlights |
+## API Endpoints (`/api/v1`)
+
+| Module | Base Path | Key Operations |
 |---|---|---|
-| Health | `/api/v1/health` | Server & MongoDB status |
-| Auth | `/api/v1/auth` | `register`, `login`, `refresh-token`, `logout`, `logout-all`, `change-password` |
-| Users | `/api/v1/users` | `me` (GET/PATCH/DELETE), `me/writer-request`, `me/bookmarks`, `:id/profile` |
-| Categories | `/api/v1/categories` | Public list; Admin create/update/delete |
-| Blogs | `/api/v1/blogs` | Public list/search/filter & read by ID/slug; Writer/Admin CRUD & publish; Likes & Bookmarks |
-| Comments | `/api/v1/blogs/:blogId/comments`, `/api/v1/comments` | Public list; Auth create/reply; Owner edit; Owner/BlogOwner/Admin delete |
-| Admin | `/api/v1/admin` | Stats, users management, role & status updates, writer request approvals, all blogs, featuring |
+| **Health** | `/api/v1/health` | Server & database connectivity check |
+| **Auth** | `/api/v1/auth` | `register`, `login`, `refresh-token`, `logout`, `logout-all`, `change-password` |
+| **Users** | `/api/v1/users` | `me` (`GET`/`PATCH`/`DELETE`), `me/writer-request`, `me/bookmarks`, `:id/profile` |
+| **Categories** | `/api/v1/categories` | Public list; Admin create, update, delete |
+| **Blogs** | `/api/v1/blogs` | Public feed & read by ID/slug; Writer/Admin CRUD & status; Likes & bookmarks |
+| **Comments** | `/api/v1/blogs/:blogId/comments`, `/api/v1/comments` | List comments, add comment/reply, edit own comment, delete comment |
+| **Admin** | `/api/v1/admin` | Platform stats, user/role/status management, writer request reviews, all blogs, featuring |
+
+---
+
+## Project Structure
+
+```text
+Blog-CRUD-Backend/
+├── config/          # Environment validation, MongoDB connection, OpenAPI spec
+├── controllers/     # Request handlers for auth, users, blogs, comments, categories, admin
+├── middlewares/     # Auth, RBAC, Zod validation, sanitization, rate limiting, error handling
+├── models/          # Mongoose schemas (User, Blog, Category, Comment)
+├── routes/          # Modular Express v1 routers
+├── scripts/         # Database seed script
+├── tests/           # Integration tests
+├── utils/           # Error/response helpers, JWT utilities, slug & pagination helpers
+├── validators/      # Strict Zod input schemas
+├── app.js           # Express app configuration & middleware pipeline
+└── server.js        # Server startup & graceful shutdown
+```
+
+---
 
 ## License
 
-Licensed under the [Apache License 2.0](LICENSE).
+This project is licensed under the [Apache License 2.0](LICENSE).
